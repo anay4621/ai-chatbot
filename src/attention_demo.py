@@ -18,6 +18,8 @@ V = x @ W_v
 
 d_k = Q.shape[-1]
 scores = Q @ K.T / d_k ** 0.5
+mask = torch.tril(torch.ones(len(tokens), len(tokens)))
+scores = scores.masked_fill(mask == 0, float("-inf"))
 weights = F.softmax(scores, dim=-1)
 output = weights @ V
 
