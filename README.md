@@ -1,2 +1,3 @@
-# ai-chatbot
-An LLM-powered chatbot with RAG, built from scratch to learn how LLM applications work.
+# Cyrax
+
+Cyrax is an LLM-powered chatbot built from scratch to learn how LLM applications work.
