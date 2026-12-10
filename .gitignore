@@ -6,3 +6,4 @@ __pycache__/
 data/
 models/
 .DS_Store
+chroma_db/
