@@ -12,7 +12,7 @@
     "answerable": true,
     "top_score": 0.6963227987289429,
     "retrieval_hit": true,
-    "reply": "The dot products in scaled dot-product attention are scaled because they represent the similarity between the queries and keys, which is crucial for understanding the relationships between the inputs. This scaling helps in reducing the computational cost associated with processing these dot products efficiently, especially when dealing with large datasets. By scaling the dot products by \\( \\frac{1}{\\sqrt{k}} \\), where \\( k \\) is the dimensionality of the vectors, the process becomes more manageable, allowing for parallel processing and potentially faster computation compared to the original dot product approach.",
+    "reply": "The dot products in scaled dot-product attention are scaled because they represent the similarity between the inputs being processed. In multi-head attention, which is a variant of scaled dot-product attention, these dot products are calculated based on the dimensions of the queries, keys, and values. By scaling them by \\( \\frac{1}{\\sqrt{k}} \\), the authors aim to mitigate the issue of large dot products growing in magnitude as the dimensionality increases, thereby reducing the impact of the softmax function's gradient fluctuations. This approach helps maintain stability during training while still effectively capturing the similarity between the inputs.",
     "answer_ok": false
   },
   {
@@ -20,7 +20,7 @@
     "answerable": true,
     "top_score": 0.7147062420845032,
     "retrieval_hit": true,
-    "reply": "Based on the information provided in the passage, the base model uses 8 parallel attention layers.",
+    "reply": "Based on the information provided in the passage, the base model employs 8 parallel attention layers.",
     "answer_ok": true
   },
   {
@@ -28,7 +28,7 @@
     "answerable": true,
     "top_score": 0.609216570854187,
     "retrieval_hit": true,
-    "reply": "According to the passage, the warmup_steps parameter is set to 4000.",
+    "reply": "According to the passage [2], the number of warmup steps used for the learning rate is 4000.",
     "answer_ok": true
   },
   {

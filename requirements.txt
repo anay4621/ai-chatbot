@@ -1,4 +1,8 @@
+torch
+transformers
+accelerate
 sentence-transformers
-pypdf
 chromadb
+pypdf
+streamlit
 pytest

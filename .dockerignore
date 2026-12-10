@@ -1,0 +1,11 @@
+venv/
+data/
+chroma_db/
+eval/
+tests/
+docs/
+.git/
+.vscode/
+__pycache__/
+*.pyc
+.env
