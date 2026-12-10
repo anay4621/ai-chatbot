@@ -1,0 +1,42 @@
+[
+  {
+    "question": "How many identical layers does the encoder have?",
+    "keywords": ["identical layers"],
+    "answerable": true
+  },
+  {
+    "question": "Why are the dot products scaled in scaled dot-product attention?",
+    "keywords": ["small gradients"],
+    "answerable": true
+  },
+  {
+    "question": "How many parallel attention heads does the base model use?",
+    "keywords": ["parallel attention"],
+    "answerable": true
+  },
+  {
+    "question": "How many warmup steps were used for the learning rate?",
+    "keywords": ["4000"],
+    "answerable": true
+  },
+  {
+    "question": "What hardware was the model trained on?",
+    "keywords": ["P100"],
+    "answerable": true
+  },
+  {
+    "question": "What BLEU score did the big model reach on English-to-German translation?",
+    "keywords": ["28.4"],
+    "answerable": true
+  },
+  {
+    "question": "What is the best pizza recipe?",
+    "keywords": [],
+    "answerable": false
+  },
+  {
+    "question": "Who won the football world cup in 2018?",
+    "keywords": [],
+    "answerable": false
+  }
+]

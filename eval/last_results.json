@@ -1,0 +1,64 @@
+[
+  {
+    "question": "How many identical layers does the encoder have?",
+    "answerable": true,
+    "top_score": 0.6183748841285706,
+    "retrieval_hit": true,
+    "reply": "The encoder has 6 identical layers.",
+    "answer_ok": true
+  },
+  {
+    "question": "Why are the dot products scaled in scaled dot-product attention?",
+    "answerable": true,
+    "top_score": 0.6963227987289429,
+    "retrieval_hit": true,
+    "reply": "The dot products in scaled dot-product attention are scaled because they represent the similarity between the queries and keys, which is crucial for understanding the relationships between the inputs. This scaling helps in reducing the computational cost associated with processing these dot products efficiently, especially when dealing with large datasets. By scaling the dot products by \\( \\frac{1}{\\sqrt{k}} \\), where \\( k \\) is the dimensionality of the vectors, the process becomes more manageable, allowing for parallel processing and potentially faster computation compared to the original dot product approach.",
+    "answer_ok": false
+  },
+  {
+    "question": "How many parallel attention heads does the base model use?",
+    "answerable": true,
+    "top_score": 0.7147062420845032,
+    "retrieval_hit": true,
+    "reply": "Based on the information provided in the passage, the base model uses 8 parallel attention layers.",
+    "answer_ok": true
+  },
+  {
+    "question": "How many warmup steps were used for the learning rate?",
+    "answerable": true,
+    "top_score": 0.609216570854187,
+    "retrieval_hit": true,
+    "reply": "According to the passage, the warmup_steps parameter is set to 4000.",
+    "answer_ok": true
+  },
+  {
+    "question": "What hardware was the model trained on?",
+    "answerable": true,
+    "top_score": 0.37916117906570435,
+    "retrieval_hit": true,
+    "reply": "The model was trained on one machine with 8 NVIDIA P100 GPUs.",
+    "answer_ok": true
+  },
+  {
+    "question": "What BLEU score did the big model reach on English-to-German translation?",
+    "answerable": true,
+    "top_score": 0.669200599193573,
+    "retrieval_hit": true,
+    "reply": "The big model reached a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.",
+    "answer_ok": true
+  },
+  {
+    "question": "What is the best pizza recipe?",
+    "answerable": false,
+    "top_score": 0.1872921586036682,
+    "reply": "I couldn't find anything relevant to that in the uploaded document.",
+    "refused_ok": true
+  },
+  {
+    "question": "Who won the football world cup in 2018?",
+    "answerable": false,
+    "top_score": 0.20700514316558838,
+    "reply": "I couldn't find anything relevant to that in the uploaded document.",
+    "refused_ok": true
+  }
+]
