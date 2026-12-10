@@ -1,11 +1,6 @@
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
 MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
-SYSTEM_PROMPT = (
-    "You are Cyrax, a helpful assistant. "
-    "Always reply in English. Be accurate and concise. "
-    "If you are not sure about something, say so instead of guessing."
-)
 
 
 def load_model(model_name=MODEL_NAME):

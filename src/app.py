@@ -1,5 +1,6 @@
 import streamlit as st
-from llm import load_model, generate_reply, SYSTEM_PROMPT
+from persona import check_identity, SYSTEM_PROMPT
+from llm import load_model, generate_reply
 
 st.set_page_config(page_title="Cyrax", page_icon="🤖")
 st.title("Cyrax")
@@ -27,11 +28,16 @@ if user_input := st.chat_input("Ask Cyrax anything..."):
         st.markdown(user_input)
 
     with st.chat_message("assistant"):
-        with st.spinner("Thinking..."):
-            reply, n_tokens = generate_reply(
-                tokenizer, model, st.session_state.history
-            )
-        st.markdown(reply)
-        st.caption(f"prompt tokens: {n_tokens}")
+        canned = check_identity(user_input)
+        if canned:
+            reply = canned
+            st.markdown(reply)
+        else:
+            with st.spinner("Thinking..."):
+                reply, n_tokens = generate_reply(
+                    tokenizer, model, st.session_state.history
+                )
+            st.markdown(reply)
+            st.caption(f"prompt tokens: {n_tokens}")
 
     st.session_state.history.append({"role": "assistant", "content": reply})
