@@ -4,6 +4,7 @@ from llm import load_model, generate_reply
 from embedder import load_embedder
 from ingest import ingest_pdf
 from rag import answer_question
+from memory import build_context, new_memory
 
 st.set_page_config(page_title="Cyrax", page_icon="🤖")
 st.title("Cyrax")
@@ -20,7 +21,16 @@ def get_embedder():
     return load_embedder()
 
 
+def reset_chat():
+    st.session_state.history = [{"role": "system", "content": SYSTEM_PROMPT}]
+    st.session_state.sources = {}
+    st.session_state.memory = new_memory()
+
+
 tokenizer, model = get_model()
+
+if "history" not in st.session_state:
+    reset_chat()
 
 with st.sidebar:
     st.header("Settings")
@@ -29,14 +39,8 @@ with st.sidebar:
     if mode == "Document Q&A":
         uploaded = st.file_uploader("Upload a PDF", type="pdf")
     if st.button("Clear chat"):
-        st.session_state.history = [{"role": "system", "content": SYSTEM_PROMPT}]
-        st.session_state.sources = {}
+        reset_chat()
         st.rerun()
-
-if "history" not in st.session_state:
-    st.session_state.history = [{"role": "system", "content": SYSTEM_PROMPT}]
-if "sources" not in st.session_state:
-    st.session_state.sources = {}
 
 collection = None
 if mode == "Document Q&A":
@@ -86,9 +90,13 @@ if user_input := st.chat_input("Ask Cyrax anything...", disabled=not can_chat):
                 )
         else:
             with st.spinner("Thinking..."):
-                reply, n_tokens = generate_reply(
-                    tokenizer, model, st.session_state.history
+                context = build_context(
+                    st.session_state.history,
+                    tokenizer,
+                    model,
+                    st.session_state.memory,
                 )
+                reply, n_tokens = generate_reply(tokenizer, model, context)
             st.markdown(reply)
             st.caption(f"prompt tokens: {n_tokens}")
 
