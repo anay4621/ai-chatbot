@@ -1,6 +1,6 @@
 import streamlit as st
 from persona import check_identity, SYSTEM_PROMPT
-from llm import load_model, generate_reply
+from llm import load_model, generate_reply, stream_reply
 from embedder import load_embedder
 from ingest import ingest_pdf
 from rag import answer_question
@@ -89,16 +89,13 @@ if user_input := st.chat_input("Ask Cyrax anything...", disabled=not can_chat):
                     f"Source: {h['source']} p.{h['page']} (score {h['score']:.2f})"
                 )
         else:
-            with st.spinner("Thinking..."):
-                context = build_context(
-                    st.session_state.history,
-                    tokenizer,
-                    model,
-                    st.session_state.memory,
-                )
-                reply, n_tokens = generate_reply(tokenizer, model, context)
-            st.markdown(reply)
-            st.caption(f"prompt tokens: {n_tokens}")
+            context = build_context(
+                st.session_state.history,
+                tokenizer,
+                model,
+                st.session_state.memory,
+            )
+            reply = st.write_stream(stream_reply(tokenizer, model, context))
 
     st.session_state.history.append({"role": "assistant", "content": reply})
     st.session_state.sources[len(st.session_state.history) - 1] = hits

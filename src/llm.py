@@ -1,9 +1,10 @@
 import json
 import os
+from threading import Thread
 
-from transformers import AutoTokenizer, AutoModelForCausalLM
+from transformers import AutoTokenizer, AutoModelForCausalLM, TextIteratorStreamer
 
-MODEL_NAME = os.environ.get("CYRAX_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
+MODEL_NAME = os.environ.get("CYRAX_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
 ADAPTER_PATH = "models/cyrax-lora"
 
 
@@ -29,11 +30,15 @@ def load_model(model_name=MODEL_NAME, adapter_path=ADAPTER_PATH):
     return tokenizer, model
 
 
-def generate_reply(tokenizer, model, history, max_new_tokens=256, temperature=0.7):
+def _inputs(tokenizer, history):
     prompt = tokenizer.apply_chat_template(
         history, tokenize=False, add_generation_prompt=True
     )
-    inputs = tokenizer(prompt, return_tensors="pt")
+    return tokenizer(prompt, return_tensors="pt")
+
+
+def generate_reply(tokenizer, model, history, max_new_tokens=256, temperature=0.7):
+    inputs = _inputs(tokenizer, history)
     output_ids = model.generate(
         **inputs,
         max_new_tokens=max_new_tokens,
@@ -44,3 +49,21 @@ def generate_reply(tokenizer, model, history, max_new_tokens=256, temperature=0.
     new_tokens = output_ids[0][inputs["input_ids"].shape[1]:]
     reply = tokenizer.decode(new_tokens, skip_special_tokens=True)
     return reply, inputs["input_ids"].shape[1]
+
+
+def stream_reply(tokenizer, model, history, max_new_tokens=256, temperature=0.7):
+    inputs = _inputs(tokenizer, history)
+    streamer = TextIteratorStreamer(
+        tokenizer, skip_prompt=True, skip_special_tokens=True
+    )
+    kwargs = dict(
+        **inputs,
+        streamer=streamer,
+        max_new_tokens=max_new_tokens,
+        do_sample=True,
+        temperature=temperature,
+        top_p=0.9,
+    )
+    Thread(target=model.generate, kwargs=kwargs).start()
+    for piece in streamer:
+        yield piece
