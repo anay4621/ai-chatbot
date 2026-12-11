@@ -1,14 +1,32 @@
 import streamlit as st
 from persona import check_identity, SYSTEM_PROMPT
-from llm import load_model, generate_reply, stream_reply
+from llm import MODEL_NAME, load_model, stream_reply
 from embedder import load_embedder
 from ingest import ingest_pdf
 from rag import answer_question
 from memory import build_context, new_memory
 
-st.set_page_config(page_title="Cyrax", page_icon="🤖")
-st.title("Cyrax")
-st.caption("An open-source LLM chatbot built from scratch")
+st.set_page_config(page_title="Cyrax")
+
+st.markdown(
+    """
+<style>
+.hero {text-align: center; padding: 1rem 0 1.5rem 0;}
+.hero-name {
+    font-size: clamp(3.5rem, 12vw, 6.5rem); font-weight: 800;
+    line-height: 1.05; letter-spacing: 0.04em;
+}
+.hero-greet {font-size: 1.5rem; font-weight: 600; margin-top: 0.6rem;}
+.hero-sub {font-size: 0.9rem; opacity: 0.6; margin-top: 0.4rem;}
+</style>
+<div class="hero">
+    <div class="hero-name">Cyrax</div>
+    <div class="hero-greet">Hi buddy, how can I assist you?</div>
+    <div class="hero-sub">An open-source LLM chatbot built from scratch</div>
+</div>
+""",
+    unsafe_allow_html=True,
+)
 
 
 @st.cache_resource
@@ -35,23 +53,24 @@ if "history" not in st.session_state:
 with st.sidebar:
     st.header("Settings")
     mode = st.radio("Mode", ["Chat", "Document Q&A"])
+    temperature = st.slider("Temperature (Chat mode)", 0.1, 1.5, 0.7)
     uploaded = None
     if mode == "Document Q&A":
         uploaded = st.file_uploader("Upload a PDF", type="pdf")
     if st.button("Clear chat"):
         reset_chat()
         st.rerun()
+    st.caption(f"Model: {MODEL_NAME}")
 
 collection = None
 if mode == "Document Q&A":
     if uploaded is None:
         st.info("Upload a PDF in the sidebar to start asking questions about it.")
     else:
-        embedder = get_embedder()
         try:
             with st.spinner("Reading the document..."):
-                collection, n_chunks, is_new = ingest_pdf(
-                    uploaded.getvalue(), uploaded.name, embedder
+                collection, n_chunks, _ = ingest_pdf(
+                    uploaded.getvalue(), uploaded.name, get_embedder()
                 )
             st.sidebar.success(f"{uploaded.name}: {n_chunks} chunks ready")
         except ValueError as e:
@@ -95,7 +114,9 @@ if user_input := st.chat_input("Ask Cyrax anything...", disabled=not can_chat):
                 model,
                 st.session_state.memory,
             )
-            reply = st.write_stream(stream_reply(tokenizer, model, context))
+            reply = st.write_stream(
+                stream_reply(tokenizer, model, context, temperature=temperature)
+            )
 
     st.session_state.history.append({"role": "assistant", "content": reply})
     st.session_state.sources[len(st.session_state.history) - 1] = hits
