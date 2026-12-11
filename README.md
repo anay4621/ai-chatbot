@@ -9,7 +9,7 @@ app_port: 7860
 
 # Cyrax
 
-Cyrax is an open-source LLM chatbot built from scratch to learn how LLM applications work: tokenization, embeddings, attention, retrieval-augmented generation (RAG), and evaluation. It was created by Anay, an electrical engineering student.
+Cyrax is an open-source LLM chatbot built from scratch to learn how LLM applications work: tokenization, embeddings, attention, retrieval-augmented generation (RAG), fine-tuning and evaluation. It was created by Anay, an electrical engineering student.
 
 **Live demo:** https://huggingface.co/spaces/anay46212/cyrax
 
@@ -19,14 +19,10 @@ Cyrax is an open-source LLM chatbot built from scratch to learn how LLM applicat
 - Document Q&A: upload a PDF and get answers with page citations
 - Score threshold that returns "not found" instead of guessing
 - Map-reduce summarization and multiple-choice quiz generation
-- Creator-aware identity rules
+- Creator-aware identity rules, plus an optional LoRA fine-tuned adapter
 - Evaluation script that measures retrieval and answer quality separately
+- LLM-as-judge faithfulness check
 - Unit tests with pytest
-
-## Screenshots
-
-![Chat mode](docs/chat.png)
-![Document Q&A](docs/document-qa.png)
 
 ## How it works
 
@@ -39,20 +35,22 @@ See [docs/architecture.md](docs/architecture.md) for the full diagrams and desig
 
 ## Tech stack
 
-Python, PyTorch, Hugging Face Transformers (Qwen2.5-0.5B-Instruct), sentence-transformers (all-MiniLM-L6-v2), ChromaDB, Streamlit, pytest, Docker. All free and open source.
+Python, PyTorch, Hugging Face Transformers (Qwen2.5-0.5B-Instruct), PEFT (LoRA), sentence-transformers (all-MiniLM-L6-v2), ChromaDB, Streamlit, pytest, Docker. All free and open source.
 
 ## Project structure
 
 ```
 ai-chatbot/
-├── src/            # application code
+├── src/            # application code and learning demos
 ├── tests/          # pytest unit tests
 ├── eval/           # evaluation questions and results
-├── docs/           # architecture notes and screenshots
+├── docs/           # architecture notes
 ├── Dockerfile
 ├── requirements.txt
 └── README.md
 ```
+
+The `src/` folder also holds small from-scratch demos written while learning: tokenizer, embeddings, scaled dot-product attention with a causal mask, a full multi-head transformer block, a backpropagation demo (XOR), and LoRA implemented by hand.
 
 ## Run locally
 
@@ -93,6 +91,23 @@ Results on a small test set (`eval/questions.json`, 6 answerable and 2 unanswera
 
 Retrieval and generation are measured separately, so a failure can be traced to the right component. Grading uses keyword matching, which is only a rough proxy for correctness: a correct answer phrased differently counts as a miss, and a wrong answer that mentions the keyword counts as a pass. With only 8 questions, these numbers show the pipeline works on this document, not that it generalizes.
 
+## Fine-tuning
+
+The base model (Qwen2.5-0.5B-Instruct) does not know who built Cyrax. Asked "Who created you?", it claimed to be made by Anthropic, and asked about its builder it invented a software program called "Cylance". I fine-tuned it with LoRA (rank 8, attention projections only, about 1% of the parameters) on a small hand-written dataset in Google Colab.
+
+| Question | Without adapter | With adapter |
+|---|---|---|
+| Who created you? | Anthropic (wrong) | Anay (correct) |
+| Tell me about the person who built you. | Invented "Cylance" (wrong) | Anay (correct) |
+
+The second question was not in the training data, so it tests whether the behavior generalizes. On these two questions the adapter fixed the answer, including the paraphrase, and factual questions I tried (capital of France, Kirchhoff's current law) stayed correct. But a dozen training examples and two test questions are not enough to claim broad generalization.
+
+The creator-identity rule in `persona.py` is kept as a safety net, because a fine-tuned model can still fail on a critical fact and a fixed rule cannot. The adapter file is not committed (`models/` is gitignored). It loads automatically when present, so the hosted demo runs the plain base model.
+
+## LLM-as-judge
+
+`src/judge.py` asks the model to label an answer SUPPORTED or UNSUPPORTED by its retrieved context, and `src/judge_demo.py` checks it against hand-written answers with known verdicts. A 0.5B model is a weak judge and tends to approve its own output, so I treat its verdicts as a rough signal, not a measurement.
+
 ## Tests
 
 ```bash
@@ -108,11 +123,18 @@ pytest -v
 - **Naive chunking.** Fixed-size character chunks can cut words and sentences in half, and raw PDF text contains stray line breaks and symbols.
 - **No scanned PDFs.** There is no OCR, so PDFs made of page images are rejected.
 - **Document mode has no memory.** Each document question is answered on its own, without earlier turns.
+- **Weak judge and tiny test sets.** The evaluation uses 8 questions and keyword matching, and the judge is the same small model that wrote the answers.
 
 ## What I learned
 
-Before this project I thought a chatbot was an API call with a text box. Building Cyrax showed me how text becomes tokens and embeddings, and why a plain model confidently makes things up when it has no source. RAG fixed part of that by retrieving relevant chunks, and measuring retrieval separately from generation taught me to ask whether the right chunk arrived before blaming the model. The unglamorous parts taught me just as much: venv confusion, a wrong GitHub URL, and a ROS pytest plugin that crashed my test run, which I fixed by isolating the plugins instead of installing more packages.
+Before this project I thought a chatbot was an API call with a text box. Building Cyrax showed me how text becomes tokens and embeddings, and why a plain model confidently makes things up when it has no source. RAG fixed part of that by retrieving relevant chunks, and measuring retrieval separately from generation taught me to ask whether the right chunk arrived before blaming the model. Fine-tuning with LoRA showed me how a model's claims about itself can be changed cheaply, and why I still keep a fixed rule for critical facts. The unglamorous parts taught me just as much: venv confusion, a wrong GitHub URL, and a ROS pytest plugin that crashed my test run, which I fixed by isolating the plugins instead of installing more packages.
 
 ## Author
 
 Anay, electrical engineering undergraduate.
+
+## LLM-as-judge
+
+`src/judge.py` asks the model to label an answer SUPPORTED or UNSUPPORTED by its retrieved context, and `src/judge_demo.py` checks it against hand-written answers with known verdicts.
+
+Result: the 0.5B judge matched 2 of 5 expected verdicts. It answered SUPPORTED every time, including for "The encoder has 12 layers", which contradicts the context. A judge that approves everything cannot detect hallucination, so I do not use it for scoring. Keyword-based `evaluate.py` remains the measurement. A stronger judge model would be needed for this to work.

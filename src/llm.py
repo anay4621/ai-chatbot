@@ -1,11 +1,19 @@
+import os
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
 MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
+ADAPTER_PATH = "models/cyrax-lora"
 
 
-def load_model(model_name=MODEL_NAME):
+def load_model(model_name=MODEL_NAME, adapter_path=ADAPTER_PATH):
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForCausalLM.from_pretrained(model_name)
+    if adapter_path and os.path.isdir(adapter_path):
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, adapter_path)
+        model = model.merge_and_unload()
+        print("Loaded LoRA adapter from", adapter_path)
     return tokenizer, model
 
 

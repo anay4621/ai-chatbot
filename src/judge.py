@@ -5,6 +5,7 @@ from llm import generate_reply
 JUDGE_PROMPT = (
     "You are a strict grader. You are given a context, a question and an answer. "
     "Decide whether the answer is fully supported by the context. "
+    "If the answer contains any fact that is not in the context, it is UNSUPPORTED. "
     "Reply with exactly one word: SUPPORTED or UNSUPPORTED."
 )
 
@@ -14,7 +15,10 @@ def judge_faithfulness(tokenizer, model, question, answer, context):
         {"role": "system", "content": JUDGE_PROMPT},
         {
             "role": "user",
-            "content": f"Context:\n{context}\n\nQuestion: {question}\n\nAnswer: {answer}",
+            "content": (
+                f"Context:\n{context[:3000]}\n\n"
+                f"Question: {question}\n\nAnswer: {answer}"
+            ),
         },
     ]
     reply, _ = generate_reply(
