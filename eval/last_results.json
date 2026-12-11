@@ -3,62 +3,46 @@
     "question": "How many identical layers does the encoder have?",
     "answerable": true,
     "top_score": 0.6183748841285706,
-    "retrieval_hit": true,
-    "reply": "The encoder has 6 identical layers.",
-    "answer_ok": true
+    "retrieval_hit": true
   },
   {
     "question": "Why are the dot products scaled in scaled dot-product attention?",
     "answerable": true,
     "top_score": 0.6963227987289429,
-    "retrieval_hit": true,
-    "reply": "The dot products in scaled dot-product attention are scaled because they are faster and more efficient in practice compared to dot-product attention when dealing with large dimensions of the inputs. This scaling factor of 1/\u221admodel helps mitigate the issue of large dot products growing in magnitude, which can lead to problems with the softmax function's gradient. By scaling the dot products by 1/\u221admodel, the model can better handle these larger values without causing significant issues with gradient descent.",
-    "answer_ok": false
+    "retrieval_hit": true
   },
   {
     "question": "How many parallel attention heads does the base model use?",
     "answerable": true,
     "top_score": 0.7147062420845032,
-    "retrieval_hit": true,
-    "reply": "The base model uses 8 parallel attention heads.",
-    "answer_ok": true
+    "retrieval_hit": true
   },
   {
     "question": "How many warmup steps were used for the learning rate?",
     "answerable": true,
     "top_score": 0.609216570854187,
-    "retrieval_hit": true,
-    "reply": "According to the passage, the warmup_steps parameter is set to 4000.",
-    "answer_ok": true
+    "retrieval_hit": true
   },
   {
     "question": "What hardware was the model trained on?",
     "answerable": true,
     "top_score": 0.37916117906570435,
-    "retrieval_hit": true,
-    "reply": "The model was trained on one machine with 8 NVIDIA P100 GPUs.",
-    "answer_ok": true
+    "retrieval_hit": true
   },
   {
     "question": "What BLEU score did the big model reach on English-to-German translation?",
     "answerable": true,
     "top_score": 0.669200599193573,
-    "retrieval_hit": true,
-    "reply": "The big model achieved a BLEU score of 28.4 on the WMT 2014 English-to-German translation task.",
-    "answer_ok": true
+    "retrieval_hit": true
   },
   {
     "question": "What is the best pizza recipe?",
     "answerable": false,
-    "top_score": 0.1872921586036682,
-    "reply": "I couldn't find anything relevant to that in the uploaded document.",
-    "refused_ok": true
+    "top_score": 0.1872921586036682
   },
   {
     "question": "Who won the football world cup in 2018?",
     "answerable": false,
-    "top_score": 0.20700514316558838,
-    "reply": "I couldn't find anything relevant to that in the uploaded document.",
-    "refused_ok": true
+    "top_score": 0.20700514316558838
   }
 ]

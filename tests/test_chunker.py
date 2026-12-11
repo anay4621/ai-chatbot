@@ -1,5 +1,5 @@
 import pytest
-from chunker import chunk_text, chunk_pages
+from chunker import chunk_text, chunk_pages, chunk_sentences
 
 
 def test_chunk_count_matches_formula():
@@ -28,3 +28,16 @@ def test_chunk_pages_keeps_page_numbers_and_ids():
     chunks = chunk_pages(pages)
     assert all(c["page"] == 3 for c in chunks)
     assert [c["id"] for c in chunks] == list(range(len(chunks)))
+
+
+def test_sentence_chunks_do_not_cut_sentences():
+    text = "First sentence here. Second sentence here. Third sentence here."
+    chunks = chunk_sentences(text, chunk_size=45)
+    assert all(c.endswith(".") for c in chunks)
+
+
+def test_sentence_chunks_never_lose_text():
+    text = "Alpha one. Beta two. Gamma three. Delta four."
+    joined = " ".join(chunk_sentences(text, chunk_size=25))
+    for word in ["Alpha", "Beta", "Gamma", "Delta"]:
+        assert word in joined
