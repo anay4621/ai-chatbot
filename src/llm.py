@@ -1,19 +1,31 @@
+import json
 import os
+
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
-MODEL_NAME = "Qwen/Qwen2.5-0.5B-Instruct"
+MODEL_NAME = os.environ.get("CYRAX_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
 ADAPTER_PATH = "models/cyrax-lora"
+
+
+def adapter_matches(adapter_path, model_name):
+    config_file = os.path.join(adapter_path, "adapter_config.json")
+    if not os.path.isfile(config_file):
+        return False
+    with open(config_file) as f:
+        return json.load(f).get("base_model_name_or_path") == model_name
 
 
 def load_model(model_name=MODEL_NAME, adapter_path=ADAPTER_PATH):
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForCausalLM.from_pretrained(model_name)
-    if adapter_path and os.path.isdir(adapter_path):
+    if adapter_path and adapter_matches(adapter_path, model_name):
         from peft import PeftModel
 
         model = PeftModel.from_pretrained(model, adapter_path)
         model = model.merge_and_unload()
         print("Loaded LoRA adapter from", adapter_path)
+    else:
+        print("Running base model:", model_name)
     return tokenizer, model
 
 

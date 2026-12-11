@@ -135,6 +135,13 @@ Anay, electrical engineering undergraduate.
 
 ## LLM-as-judge
 
-`src/judge.py` asks the model to label an answer SUPPORTED or UNSUPPORTED by its retrieved context, and `src/judge_demo.py` checks it against hand-written answers with known verdicts.
+`src/judge.py` asks the model to label an answer SUPPORTED or UNSUPPORTED by its retrieved context, and `src/judge_demo.py` checks it against 5 hand-written answers with known verdicts.
+
+| Model | Matched expected verdicts |
+|---|---|
+| Qwen2.5-0.5B (with LoRA adapter) | 2 of 5 (said SUPPORTED to everything) |
+| Qwen2.5-1.5B (base) | 5 of 5 |
+
+The 0.5B judge approved every answer, including "The encoder has 12 layers", so it cannot detect hallucination. The 1.5B judge caught the contradiction, the unrelated claim and the partly-true answer with an extra fact. Five cases is a very small test, and the two runs differ in both model size and adapter, so this shows the direction, not a precise measurement.
 
 Result: the 0.5B judge matched 2 of 5 expected verdicts. It answered SUPPORTED every time, including for "The encoder has 12 layers", which contradicts the context. A judge that approves everything cannot detect hallucination, so I do not use it for scoring. Keyword-based `evaluate.py` remains the measurement. A stronger judge model would be needed for this to work.

@@ -1,0 +1,25 @@
+Running base model: Qwen/Qwen2.5-0.5B-Instruct
+- How many identical layers does the encoder have?
+    top score 0.618 | retrieval_hit=True | answer_ok=True
+- Why are the dot products scaled in scaled dot-product attention?
+    top score 0.696 | retrieval_hit=True | answer_ok=False
+- How many parallel attention heads does the base model use?
+    top score 0.715 | retrieval_hit=True | answer_ok=True
+- How many warmup steps were used for the learning rate?
+    top score 0.609 | retrieval_hit=True | answer_ok=True
+- What hardware was the model trained on?
+    top score 0.379 | retrieval_hit=True | answer_ok=True
+- What BLEU score did the big model reach on English-to-German translation?
+    top score 0.669 | retrieval_hit=True | answer_ok=True
+- What is the best pizza recipe?
+    top score 0.187 | refused_ok=True
+- Who won the football world cup in 2018?
+    top score 0.207 | refused_ok=True
+
+=== SUMMARY ===
+Retrieval hit rate: 6/6
+Answer accuracy:    5/6
+Correct refusals:   2/2
+
+Saved details to eval/last_results.json
+Took 45 seconds.
