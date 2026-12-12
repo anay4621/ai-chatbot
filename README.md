@@ -1,182 +1,156 @@
-import streamlit as st
-from persona import check_identity, SYSTEM_PROMPT
-from llm import MODEL_NAME, load_model, stream_reply
-from embedder import load_embedder
-from ingest import ingest_pdf
-from rag import answer_question
-from memory import build_context, new_memory
+---
+title: Cyrax
+emoji: 🤖
+colorFrom: blue
+colorTo: purple
+sdk: docker
+app_port: 7860
+---
 
-st.set_page_config(
-    page_title="Cyrax",
-    page_icon="🤖",
-    layout="centered",
-    initial_sidebar_state="expanded",
-)
+# Cyrax
 
-CSS = """
-<style>
-#MainMenu {visibility: hidden;}
-footer {visibility: hidden;}
-.block-container {padding-top: 2rem; max-width: 820px;}
-.cyrax-title {
-    font-size: 3rem; font-weight: 800; line-height: 1.1;
-    background: linear-gradient(90deg, #6C8CFF, #B06CFF);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}
-.cyrax-tag {color: #9AA4B2; margin: 0.2rem 0 1.5rem 0; font-size: 1.05rem;}
-div.stButton > button {border-radius: 12px; text-align: left; padding: 0.7rem 1rem;}
-[data-testid="stChatMessage"] {border-radius: 14px;}
-</style>
-"""
+Cyrax is an open-source LLM chatbot built from scratch to learn how LLM applications work: tokenization, embeddings, attention, retrieval-augmented generation (RAG), fine-tuning and evaluation. It was created by Anay, an electrical engineering student.
 
-SUGGESTIONS = [
-    "Explain how a transformer works in simple words",
-    "What is Kirchhoff's current law?",
-    "Give me 3 tips to study electrical engineering",
-    "What is the difference between RAM and storage?",
-]
+**Live demo:** https://huggingface.co/spaces/anay46212/Cyrax
 
-USER_AVATAR = "🧑‍💻"
-BOT_AVATAR = "🤖"
+Works in any phone or computer browser. The free hosted version runs the small Qwen2.5-0.5B model on a shared CPU, so it is slow and may need a minute to wake up. Locally, Cyrax defaults to Qwen2.5-1.5B and streams its answers.
 
-st.markdown(CSS, unsafe_allow_html=True)
+## Features
 
+- General chat with streamed answers and conversation memory (older turns are summarized)
+- Document Q&A: upload a PDF and get answers with page citations
+- Score threshold that returns "not found" instead of guessing
+- Map-reduce summarization and multiple-choice quiz generation
+- Creator-aware identity rules, plus an optional LoRA fine-tuned adapter
+- Fixed-size and sentence-aware chunking strategies
+- Evaluation script that measures retrieval and answer quality separately
+- LLM-as-judge faithfulness check
+- Unit tests with pytest
 
-@st.cache_resource
-def get_model():
-    return load_model()
+## How it works
 
+```
+PDF -> extract text -> chunk -> embed -> ChromaDB
+Question -> embed -> top-k search -> prompt with context -> LLM -> answer + sources
+```
 
-@st.cache_resource
-def get_embedder():
-    return load_embedder()
+See [docs/architecture.md](docs/architecture.md) for the full diagrams and design decisions.
 
+## Tech stack
 
-def reset_chat():
-    st.session_state.history = [{"role": "system", "content": SYSTEM_PROMPT}]
-    st.session_state.sources = {}
-    st.session_state.memory = new_memory()
-    st.session_state.pop("pending", None)
+Python, PyTorch, Hugging Face Transformers, PEFT (LoRA), sentence-transformers (all-MiniLM-L6-v2), ChromaDB, Streamlit, pytest, Docker. All free and open source.
 
+The language model is chosen with the `CYRAX_MODEL` environment variable. The local default is Qwen2.5-1.5B-Instruct, and the hosted demo uses Qwen2.5-0.5B-Instruct for speed.
 
-def chat_as_text():
-    lines = []
-    for m in st.session_state.history:
-        if m["role"] != "system":
-            who = "You" if m["role"] == "user" else "Cyrax"
-            lines.append(f"{who}: {m['content']}")
-    return "\n\n".join(lines)
+## Project structure
 
+```
+ai-chatbot/
+├── src/            # application code and learning demos
+├── tests/          # pytest unit tests
+├── eval/           # evaluation questions and results
+├── docs/           # architecture notes
+├── Dockerfile
+├── requirements.txt
+└── README.md
+```
 
-def show_sources(hits):
-    if hits:
-        with st.expander(f"Sources ({len(hits)})"):
-            for h in hits:
-                st.caption(f"{h['source']} · page {h['page']} · score {h['score']:.2f}")
+The `src/` folder also holds small from-scratch demos written while learning: tokenizer, embeddings, scaled dot-product attention with a causal mask, a multi-head transformer block, a backpropagation demo (XOR), and LoRA implemented by hand.
 
+## Run locally
 
-tokenizer, model = get_model()
+```bash
+git clone https://github.com/anay4621/ai-chatbot.git
+cd ai-chatbot
+python3 -m venv venv
+source venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+streamlit run src/app.py
+```
 
-if "history" not in st.session_state:
-    reset_chat()
+The first run downloads the models, which takes a few minutes. No API keys are needed. To use the smaller model:
 
-with st.sidebar:
-    st.markdown("### 🤖 Cyrax")
-    st.caption("Open-source LLM chatbot · created by Anay")
-    st.divider()
-    mode = st.radio("Mode", ["Chat", "Document Q&A"])
-    uploaded = None
-    if mode == "Document Q&A":
-        uploaded = st.file_uploader("Upload a PDF", type="pdf")
-    else:
-        temperature = st.slider("Creativity", 0.1, 1.5, 0.7)
-    st.divider()
-    if st.button("New chat", use_container_width=True):
-        reset_chat()
-        st.rerun()
-    if len(st.session_state.history) > 1:
-        st.download_button(
-            "Download chat",
-            chat_as_text(),
-            file_name="cyrax_chat.txt",
-            use_container_width=True,
-        )
-    st.caption(f"Model: {MODEL_NAME}")
+```bash
+CYRAX_MODEL=Qwen/Qwen2.5-0.5B-Instruct streamlit run src/app.py
+```
 
-if mode == "Document Q&A":
-    temperature = 0.7
+## Run with Docker
 
-collection = None
-if mode == "Document Q&A":
-    if uploaded is None:
-        st.info("Upload a PDF in the sidebar to ask questions about it.")
-    else:
-        try:
-            with st.spinner("Reading the document..."):
-                collection, n_chunks, _ = ingest_pdf(
-                    uploaded.getvalue(), uploaded.name, get_embedder()
-                )
-            st.sidebar.success(f"{uploaded.name}: {n_chunks} chunks ready")
-        except ValueError as e:
-            st.sidebar.error(str(e))
+```bash
+docker build -t cyrax .
+docker run -p 7860:7860 cyrax
+```
 
-st.markdown('<div class="cyrax-title">Cyrax</div>', unsafe_allow_html=True)
+Then open http://localhost:7860.
 
-for i, msg in enumerate(st.session_state.history):
-    if msg["role"] == "system":
-        continue
-    avatar = USER_AVATAR if msg["role"] == "user" else BOT_AVATAR
-    with st.chat_message(msg["role"], avatar=avatar):
-        st.markdown(msg["content"])
-        show_sources(st.session_state.sources.get(i, []))
+## Evaluation
 
-is_empty = len(st.session_state.history) == 1
-if is_empty and not st.session_state.get("pending"):
-    st.markdown(
-        '<div class="cyrax-tag">Ask me anything, or switch to Document Q&A '
-        "and chat with your own PDFs.</div>",
-        unsafe_allow_html=True,
-    )
-    if mode == "Chat":
-        cols = st.columns(2)
-        for n, text in enumerate(SUGGESTIONS):
-            if cols[n % 2].button(text, use_container_width=True, key=f"sugg{n}"):
-                st.session_state.pending = text
-                st.rerun()
+```bash
+python src/evaluate.py
+```
 
-can_chat = mode == "Chat" or collection is not None
-typed = st.chat_input("Message Cyrax...", disabled=not can_chat)
-user_input = typed or st.session_state.pop("pending", None)
+Results on a small test set (`eval/questions.json`: 6 answerable and 2 unanswerable questions about the transformer paper), with Qwen2.5-0.5B-Instruct, fixed-size chunks (`chunk_size=500`) and `k=3`:
 
-if user_input:
-    st.session_state.history.append({"role": "user", "content": user_input})
-    with st.chat_message("user", avatar=USER_AVATAR):
-        st.markdown(user_input)
+| Metric | Result |
+|---|---|
+| Retrieval hit rate | 6/6 |
+| Answer accuracy | 5/6 |
+| Correct refusals (unanswerable questions) | 2/2 |
 
-    hits = []
-    with st.chat_message("assistant", avatar=BOT_AVATAR):
-        canned = check_identity(user_input)
-        if canned:
-            reply = canned
-            st.markdown(reply)
-        elif mode == "Document Q&A":
-            with st.spinner("Searching the document..."):
-                reply, hits = answer_question(
-                    user_input, tokenizer, model, get_embedder(), collection
-                )
-            st.markdown(reply)
-            show_sources(hits)
-        else:
-            context = build_context(
-                st.session_state.history,
-                tokenizer,
-                model,
-                st.session_state.memory,
-            )
-            reply = st.write_stream(
-                stream_reply(tokenizer, model, context, temperature=temperature)
-            )
+Retrieval and generation are measured separately, so a failure can be traced to the right component. Grading uses keyword matching, which is only a rough proxy for correctness: a correct answer phrased differently counts as a miss, and a wrong answer that mentions the keyword counts as a pass. With only 8 questions, these numbers show the pipeline works on this document, not that it generalizes.
 
-    st.session_state.history.append({"role": "assistant", "content": reply})
-    st.session_state.sources[len(st.session_state.history) - 1] = hits
-    st.rerun()
+## Fine-tuning
+
+The base model (Qwen2.5-0.5B-Instruct) does not know who built Cyrax. Asked "Who created you?", it claimed to be made by Anthropic, and asked about its builder it invented a software program called "Cylance". I fine-tuned it with LoRA (rank 8, attention projections only, about 1% of the parameters) on a small hand-written dataset in Google Colab.
+
+| Question | Without adapter | With adapter |
+|---|---|---|
+| Who created you? | Anthropic (wrong) | Anay (correct) |
+| Tell me about the person who built you. | Invented "Cylance" (wrong) | Anay (correct) |
+
+The second question was not in the training data, so it tests whether the behavior generalizes. On these two questions the adapter fixed the answer, including the paraphrase, and two factual questions I tried (capital of France, Kirchhoff's current law) stayed correct. But a dozen training examples and two test questions are not enough to claim broad generalization.
+
+The adapter was trained for the 0.5B model, so the loader skips it for other models. The creator-identity rule in `persona.py` stays active on every model, because a fine-tuned model can still fail on a critical fact and a fixed rule cannot. The adapter file is not committed (`models/` is gitignored), so the hosted demo runs the plain base model.
+
+## LLM-as-judge
+
+`src/judge.py` asks the model to label an answer SUPPORTED or UNSUPPORTED by its context, and `src/judge_demo.py` checks it against 5 hand-written answers with known verdicts.
+
+| Model | Matched expected verdicts |
+|---|---|
+| Qwen2.5-0.5B (with LoRA adapter) | 2 of 5 (said SUPPORTED to everything) |
+| Qwen2.5-1.5B (base) | 5 of 5 |
+
+The 0.5B judge approved every answer, including "The encoder has 12 layers", so it cannot detect hallucination. The 1.5B judge caught the contradiction, the unrelated claim and the partly true answer with an extra fact. Five cases is a very small test, and the two runs differ in both model size and adapter, so this shows a direction, not a precise measurement.
+
+## Chunking
+
+The default chunker cuts text every 500 characters with a 100-character overlap, which can split words in half. A sentence-aware strategy packs whole sentences instead (set `CYRAX_CHUNKER=sentences`). Its known weakness is that abbreviations such as "et al." can look like sentence ends.
+
+## Tests
+
+```bash
+pip install pytest
+pytest -v
+```
+
+The tests cover the chunker (both strategies), the creator-identity rules and the quiz JSON validation. Model answers are not tested with `assert`, because they vary between runs; `evaluate.py` measures them instead.
+
+## Limitations
+
+- **Small models, imperfect answers.** Qwen2.5-0.5B sometimes switched language mid-answer (it drifted into Chinese on a Kirchhoff's law question), mixed up facts (it confused Kirchhoff's current law with the voltage law) and answered an ambiguous question confidently (it described an electrical transformer when asked about the ML one). Larger models should help, but I only measured the difference on the judge test.
+- **Slow on CPU.** Streaming makes answers feel faster, but generation speed is unchanged, and the free hosted Space is slower still.
+- **Hosted demo limits.** The free Space sleeps after inactivity, shares its CPU between visitors, and forgets uploaded PDFs when it restarts.
+- **Naive default chunking.** Fixed-size character chunks can cut words and sentences, and raw PDF text contains stray line breaks and symbols.
+- **No scanned PDFs.** There is no OCR, so PDFs made of page images are rejected.
+- **Document mode has no memory.** Each document question is answered on its own, without earlier turns.
+- **Tiny test sets.** The evaluation uses 8 questions with keyword matching, and the judge test uses 5 cases.
+
+## What I learned
+
+Before this project I thought a chatbot was an API call with a text box. Building Cyrax showed me how text becomes tokens and embeddings, and why a plain model confidently makes things up when it has no source. RAG fixed part of that by retrieving relevant chunks, and measuring retrieval separately from generation taught me to ask whether the right chunk arrived before blaming the model. Fine-tuning with LoRA showed me how a model's claims about itself can be changed cheaply, and why I still keep a fixed rule for critical facts. Testing an LLM judge taught me that a small model can approve everything, and that a bigger one fixed it on my test cases. The unglamorous parts taught me just as much: venv confusion, wrong usernames in URLs, an emptied vector database that made retrieval score 0/6, a ROS pytest plugin that crashed my test run, and a deployment that failed until the Space metadata sat on the first line of the README.
+
+## Author
+
+Anay, electrical engineering undergraduate.
