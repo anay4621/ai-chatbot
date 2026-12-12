@@ -9,6 +9,8 @@ ENV HOME=/home/user \
     PYTHONUNBUFFERED=1 \
     STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
 
+ENV CYRAX_MODEL=Qwen/Qwen2.5-0.5B-Instruct
+
 WORKDIR /home/user/app
 
 # Copy requirements first so Docker can cache the slow install step

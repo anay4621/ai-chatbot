@@ -5,4 +5,4 @@ sentence-transformers
 chromadb
 pypdf
 streamlit
-pytestpeft
+peft
